@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseAccountCaps, parseOffSeats, parsePluginAuthPlans, summarize } from "../scripts/devin-pool-usage.mjs";
+import { ENDPOINT, parseAccountCaps, parseOffSeats, parsePluginAuthPlans, summarize } from "../scripts/devin-pool-usage.mjs";
 
 const seat = (provider, used1d, used7d, user = "seat@example.com · ORG", extra = {}) => ({
   provider,
@@ -17,6 +17,10 @@ const maxSeat = (provider, used7d, user = "max@example.com · My Team", extra = 
   user,
   windows: [{ name: "7 days", used: used7d, resetsAt: "2026-11-22T08:00:00Z" }],
   ...extra,
+});
+
+test("default endpoint reads Magpie's kept quotas, not a live read of every vendor", { skip: process.env.MAGPIE_QUOTAS_URL != null }, () => {
+  assert.equal(new URL(ENDPOINT).searchParams.get("kept"), "1");
 });
 
 test("headline numbers count only the own pool; weekly-exhausted seat caps effective 1d at 100%", () => {

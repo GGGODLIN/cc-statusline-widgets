@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Devin pool aggregate health -> ~/.claude/cache/vendor-devin-pool.{json,status}
-// Reads live per-seat quotas from local Magpie (http://127.0.0.1:18417/v1/magpie/quotas)
+// Reads per-seat quotas as Magpie last read them (http://127.0.0.1:18417/v1/magpie/quotas?kept=1)
 // on the daemon's 60s cycle so wrapper.sh renders with zero network wait.
+// Not the live read: it waits on every vendor up to Magpie's 12s cap, past the 5s fetch timeout.
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 const CACHE_DIR = join(homedir(), ".claude/cache");
-const ENDPOINT = process.env.MAGPIE_QUOTAS_URL ?? "http://127.0.0.1:18417/v1/magpie/quotas";
+export const ENDPOINT = process.env.MAGPIE_QUOTAS_URL ?? "http://127.0.0.1:18417/v1/magpie/quotas?kept=1";
 const PROVIDERS_PATH =
   process.env.MAGPIE_PROVIDERS_PATH ?? join(homedir(), ".magpie-machine/home/.config/magpie/providers.json");
 const LOGINS_PATH =
