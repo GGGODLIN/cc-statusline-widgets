@@ -1917,9 +1917,18 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
     esac
   fi
   auto_mode=false
+  router_mode=false
+  router_static=false
+  if [[ "${PERSONAL_BOT_SESSION:-0}" == "1" || "${CCROUTE_STATIC_ROUTER:-0}" == "1" ]]; then
+    router_static=true
+  fi
   if [[ "${HERDR_GLOBAL_ONLY:-0}" != "1" && "${HC_TERMINAL_ID:-}" =~ ^[A-Za-z0-9_/-]{1,72}$ ]]; then
     auto_mode=$(python3 -IB "$SCRIPT_DIR/../auto-mode/mode.py" status 2>/dev/null |
       jq -r '.enabled == true' 2>/dev/null) || auto_mode=false
+    if [[ "$router_static" != "true" ]]; then
+      router_mode=$(python3 -IB "$SCRIPT_DIR/../ccroute/mode.py" status 2>/dev/null |
+        jq -r '.enabled == true' 2>/dev/null) || router_mode=false
+    fi
   fi
   # Only the per-terminal Herdr payload consumes transcript skills; match Perl's `$` trailing-LF semantics.
   skills_json="[]"
@@ -1988,7 +1997,7 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
   } | perl -CSDA -MJSON::PP -MTime::Local=timegm -e '
     use strict;
     use warnings;
-    my ($out_dir, $term, $sid, $cwd, $now, $default_fg_spec, $claude_sub_flag, $cache_idle_ts, $skills_json, $tp_path, $global_only, $auto_mode) = @ARGV;
+    my ($out_dir, $term, $sid, $cwd, $now, $default_fg_spec, $claude_sub_flag, $cache_idle_ts, $skills_json, $tp_path, $global_only, $auto_mode, $router_mode, $router_static) = @ARGV;
     sub parse_iso {
       my ($s) = @_;
       return 0 unless defined($s) && $s =~ /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/;
@@ -2162,6 +2171,8 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
         terminal => $term,
         session_id => $sid,
         auto_mode => ($auto_mode eq "true" ? JSON::PP::true : JSON::PP::false),
+        router_mode => (defined($router_mode) && $router_mode eq "true" ? JSON::PP::true : JSON::PP::false),
+        router_static => (defined($router_static) && $router_static eq "true" ? JSON::PP::true : JSON::PP::false),
         cwd => $cwd,
         updated_at => int($now),
         cache_idle_ts => ($cache_idle_ts && $cache_idle_ts =~ /^\d+$/ ? int($cache_idle_ts) : 0),
@@ -2187,7 +2198,7 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
         sys => \@sys,
       });
     }
-  ' "$herdr_status_dir" "${HC_TERMINAL_ID:-}" "$session_id" "$cwd" "$NOW_SEC_RENDER" "$VL_FG_TEXT" "$claude_sub" "${idle_ts:-0}" "${skills_json:-[]}" "${transcript_path:-}" "${HERDR_GLOBAL_ONLY:-0}" "$auto_mode" 2>/dev/null || true
+  ' "$herdr_status_dir" "${HC_TERMINAL_ID:-}" "$session_id" "$cwd" "$NOW_SEC_RENDER" "$VL_FG_TEXT" "$claude_sub" "${idle_ts:-0}" "${skills_json:-[]}" "${transcript_path:-}" "${HERDR_GLOBAL_ONLY:-0}" "$auto_mode" "$router_mode" "$router_static" 2>/dev/null || true
 fi
 # ----- end Herdr.app bridge -----
 
