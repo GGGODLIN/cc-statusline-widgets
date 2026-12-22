@@ -463,7 +463,8 @@ else
 fi
 model_name="${model_name% (*)}"
 case "$model_name" in
-  claude-opus-5-5*|opus|opus\[1m\]) model_name="Opus 5.5" ;;
+  claude-opus-5-5*) model_name="Opus 5.5" ;;
+  claude-opus-5-6*|opus|opus\[1m\]) model_name="Opus 5.6" ;;
   claude-fable-5-1*|fable|fable\[1m\]) model_name="Fable 5.1" ;;
   claude-fable-5*) model_name="Fable 5" ;;
   claude-sonnet-5-5*|sonnet|sonnet\[1m\]) model_name="Sonnet 5.5" ;;
@@ -524,7 +525,8 @@ transcript_recent() {
         else
           ($m.requestedModel // $m.message.model // "?") as $mid
           | ($mid
-              | if startswith("claude-opus-5-5") or . == "opus[1m]" or . == "opus" then "Opus 5.5"
+              | if startswith("claude-opus-5-6") or . == "opus[1m]" or . == "opus" then "Opus 5.6"
+                elif startswith("claude-opus-5-5") then "Opus 5.5"
                 elif startswith("claude-fable-5-1") or . == "fable[1m]" or . == "fable" then "Fable 5.1"
                 elif startswith("claude-fable-5") then "Fable 5"
                 elif startswith("claude-sonnet-5-5") or . == "sonnet[1m]" or . == "sonnet" then "Sonnet 5.5"
