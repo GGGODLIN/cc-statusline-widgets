@@ -1919,7 +1919,7 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
     esac
   fi
   auto_mode=false
-  router_mode=false
+  router_mode=""
   router_static=false
   if [[ "${PERSONAL_BOT_SESSION:-0}" == "1" || "${CCROUTE_STATIC_ROUTER:-0}" == "1" ]]; then
     router_static=true
@@ -1929,7 +1929,7 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
       jq -r '.enabled == true' 2>/dev/null) || auto_mode=false
     if [[ "$router_static" != "true" ]]; then
       router_mode=$(python3 -IB "$SCRIPT_DIR/../ccroute/mode.py" status 2>/dev/null |
-        jq -r '.enabled == true' 2>/dev/null) || router_mode=false
+        jq -r '.mode // empty' 2>/dev/null) || router_mode=""
     fi
   fi
   # Only the per-terminal Herdr payload consumes transcript skills; match Perl's `$` trailing-LF semantics.
@@ -2173,7 +2173,7 @@ if [[ -d "$herdr_app_dir" || "$herdr_hc_local" == "1" ]]; then
         terminal => $term,
         session_id => $sid,
         auto_mode => ($auto_mode eq "true" ? JSON::PP::true : JSON::PP::false),
-        router_mode => (defined($router_mode) && $router_mode eq "true" ? JSON::PP::true : JSON::PP::false),
+        router_mode => (defined($router_mode) && $router_mode =~ /\A(?:daily|loose|strict)\z/ ? $router_mode : undef),
         router_static => (defined($router_static) && $router_static eq "true" ? JSON::PP::true : JSON::PP::false),
         cwd => $cwd,
         updated_at => int($now),
